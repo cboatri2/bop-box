@@ -1,4 +1,4 @@
-import { bearer, deleteDoc, hash, json, preflight, readDoc, spotifyUserOf, writeDoc } from './_shared.js'
+import { bearer, deleteDoc, hash, json, linkPath, preflight, readDoc, spotifyUserOf, writeDoc } from './_shared.js'
 
 // The family's grown-up connection, kept on the server so every kid's device can show the
 // grown-up's playlists without the grown-up signing in on each one.
@@ -20,7 +20,6 @@ type Grownup = { id: string; name: string | null; refresh: string; access?: stri
 type Link = { grownup: string; at: number }
 
 const grownupPath = (id: string) => `grownups/${hash(`bopbox:${id}`)}.json`
-const linkPath = (accountId: string) => `links/${hash(`bopbox:${accountId}`)}.json`
 
 // ── the grown-up's Spotify sign-in ──────────────────────────────────────────
 

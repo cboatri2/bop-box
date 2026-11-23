@@ -47,6 +47,16 @@ export async function spotifyUserOf(token: string | null | undefined): Promise<{
   return out
 }
 
+// ── families ────────────────────────────────────────────────────────────────
+
+/** Where an account's family link lives (written when a grown-up connects; see grownup.ts). */
+export const linkPath = (accountId: string) => `links/${hash(`bopbox:${accountId}`)}.json`
+
+/** The id of the family (its grown-up's Spotify id) this account belongs to, if any. */
+export async function familyOf(accountId: string): Promise<string | null> {
+  return (await readDoc<{ grownup: string }>(linkPath(accountId)))?.data.grownup ?? null
+}
+
 export const bearer = (req: Request) => req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? null
 
 // ── private JSON documents in Vercel Blob ───────────────────────────────────

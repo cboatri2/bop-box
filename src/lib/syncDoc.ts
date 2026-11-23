@@ -54,19 +54,50 @@ const isStamped = (x: unknown): x is Stamped<unknown> =>
   !!x && typeof x === 'object' && 'v' in x && typeof (x as Stamped<unknown>).at === 'number'
 
 /** Keep only well-formed parts of an incoming document (the server never trusts its input). */
+function cleanKids(kids: unknown, idOk: (id: string) => boolean): Record<string, KidDoc> {
+  const out: Record<string, KidDoc> = {}
+  if (!kids || typeof kids !== 'object') return out
+  for (const [id, kid] of Object.entries(kids).slice(0, 20)) {
+    if (!idOk(id) || !kid || typeof kid !== 'object') continue
+    const k: KidDoc = {}
+    for (const f of SYNCED_KID_FIELDS) if (isStamped((kid as KidDoc)[f])) k[f] = (kid as KidDoc)[f]
+    out[id] = k
+  }
+  return out
+}
+
 export function cleanDoc(x: unknown): SyncDoc | null {
   if (!x || typeof x !== 'object') return null
   const d = x as Partial<SyncDoc>
   const doc = emptyDoc()
-  if (d.kids && typeof d.kids === 'object') {
-    for (const [id, kid] of Object.entries(d.kids).slice(0, 20)) {
-      if (!/^[A-Za-z0-9]{10,40}$/.test(id) || !kid || typeof kid !== 'object') continue
-      const k: KidDoc = {}
-      for (const f of SYNCED_KID_FIELDS) if (isStamped((kid as KidDoc)[f])) k[f] = (kid as KidDoc)[f]
-      doc.kids[id] = k
-    }
-  }
+  doc.kids = cleanKids(d.kids, (id) => /^[A-Za-z0-9]{10,40}$/.test(id))
   if (isStamped(d.pin) && typeof d.pin.v === 'string' && d.pin.v.length <= 128) doc.pin = d.pin as Stamped<string>
   if (Array.isArray(d.deletedMixes)) doc.deletedMixes = d.deletedMixes.filter((m) => typeof m === 'string' && m.length < 64).slice(-300)
   return doc
+}
+
+// ── the family's copy ───────────────────────────────────────────────────────
+//
+// A kid can be in different Spotify accounts on different devices: their own account on their iPad,
+// the shared account on a grown-up's phone (or their own account, but not signed in there). Each
+// account's document then holds a different copy, and a change made on one device never reaches the
+// other. So the family (every account linked to the family's grown-up connection) also keeps one copy
+// of each kid's settings, keyed by the kid's name, which every family device reads and writes.
+
+export type FamilyDoc = { v: 1; kids: Record<string, KidDoc> }
+
+export const emptyFamily = (): FamilyDoc => ({ v: 1, kids: {} })
+
+/** The family copy's key for a kid: their name, ignoring case and surrounding spaces. */
+export const familyKey = (kidName: string) => kidName.trim().toLowerCase()
+
+export function mergeFamily(a: FamilyDoc, b: FamilyDoc): FamilyDoc {
+  const kids: Record<string, KidDoc> = {}
+  for (const id of new Set([...Object.keys(a.kids), ...Object.keys(b.kids)])) kids[id] = mergeKid(a.kids[id], b.kids[id])
+  return { v: 1, kids }
+}
+
+export function cleanFamily(x: unknown): FamilyDoc | null {
+  if (!x || typeof x !== 'object') return null
+  return { v: 1, kids: cleanKids((x as Partial<FamilyDoc>).kids, (id) => id.length > 0 && id.length <= 40 && id === familyKey(id)) }
 }

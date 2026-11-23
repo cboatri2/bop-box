@@ -1,6 +1,6 @@
 import { API_BASE } from './api'
 import { logEvent } from './log'
-import { getAccessToken, type Acct } from './spotify'
+import { AuthError, deviceSignedIn, getAccessToken, type Acct } from './spotify'
 import {
   applyFromSync,
   getSettings,
@@ -11,11 +11,13 @@ import {
   subscribe,
   type Kid,
 } from './store'
-import { SYNCED_KID_FIELDS, type KidDoc, type SyncDoc, type SyncedKidField } from './syncDoc'
+import { familyKey, mergeKid, SYNCED_KID_FIELDS, type FamilyDoc, type KidDoc, type SyncDoc, type SyncedKidField } from './syncDoc'
 
 // Keeps each kid's settings, the grown-up PIN and deleted mixes in sync between the family's devices.
-// Each kid's settings live with the Spotify account their music box is in, so a device sees a kid's
-// settings only once it's signed in to that account. See api/sync.ts for the server side.
+// Each kid's settings live with the Spotify account their music box is in, and (once the family's
+// grown-up is connected) also in the family's copy, matched by the kid's name. The family copy is what
+// carries a change from a grown-up's phone to a kid's iPad when the two use different Spotify accounts
+// for that kid. See api/sync.ts for the server side and syncDoc.ts for the merge rules.
 
 const URL_ = API_BASE && `${API_BASE}/sync`
 
@@ -25,7 +27,10 @@ let lastSynced = 0
 let applying = false // true while applying another device's changes (so they aren't sent straight back)
 export const lastSyncedAt = () => lastSynced
 
-async function call(method: 'GET' | 'PUT', acct: Acct, body?: SyncDoc, retried = false): Promise<SyncDoc> {
+/** The server's reply: the account's document, plus the family's copy when the account is in a family. */
+type Remote = SyncDoc & { family?: FamilyDoc }
+
+async function call(method: 'GET' | 'PUT', acct: Acct, body?: Remote, retried = false): Promise<Remote> {
   const token = await getAccessToken(retried, acct)
   const res = await fetch(URL_!, {
     method,
@@ -37,26 +42,39 @@ async function call(method: 'GET' | 'PUT', acct: Acct, body?: SyncDoc, retried =
   return res.json()
 }
 
-/** This device's view of the active kid, as a sync document. */
-function localDoc(kid: Kid): SyncDoc {
+/**
+ * This device's view of the active kid, as a sync document. `familyOnly`: this device can't sign in as
+ * the kid (it used the shared device account to reach the server), so only the family copy is sent.
+ */
+function localDoc(kid: Kid, withFamily: boolean, familyOnly: boolean): Remote {
   const s = getSettings()
   const stamps = stampsOf(kid)
   const k: KidDoc = {}
   for (const f of SYNCED_KID_FIELDS) if (stamps[f]) k[f] = { v: kid[f], at: stamps[f]! }
   const pinAt = pinStamp(s)
+  const fam = withFamily && familyKey(kid.kidName) ? { family: { v: 1 as const, kids: { [familyKey(kid.kidName)]: k } } } : {}
+  if (familyOnly) return { v: 1, kids: {}, ...fam }
   return {
     v: 1,
     kids: { [kid.playlistId!]: k },
     ...(s.pinHash && pinAt ? { pin: { v: s.pinHash, at: pinAt } } : {}),
     deletedMixes: s.deletedMixes.slice(-300),
+    ...fam,
   }
 }
 
+/** The family's copy of this kid, if the server sent one. */
+const familyKid = (kid: Kid, remote: Remote): KidDoc | undefined =>
+  familyKey(kid.kidName) ? remote.family?.kids[familyKey(kid.kidName)] : undefined
+
+/** The newest of the account's copy and the family's copy of this kid. */
+const remoteKid = (kid: Kid, remote: Remote): KidDoc => mergeKid(remote.kids[kid.playlistId!], familyKid(kid, remote))
+
 /** Takes anything newer from `remote`. Returns the fields that changed here. */
-function takeNewer(kid: Kid, remote: SyncDoc): Set<SyncedKidField | 'pin'> {
+function takeNewer(kid: Kid, remote: Remote): Set<SyncedKidField | 'pin'> {
   const s = getSettings()
   const mine = stampsOf(kid)
-  const r = remote.kids[kid.playlistId!] ?? {}
+  const r = remoteKid(kid, remote)
   const fields: Partial<Kid> = {}
   const stamps: Partial<Record<SyncedKidField, number>> = {}
   const changed = new Set<SyncedKidField | 'pin'>()
@@ -82,12 +100,14 @@ function takeNewer(kid: Kid, remote: SyncDoc): Set<SyncedKidField | 'pin'> {
   return changed
 }
 
-/** True when this device has something the server doesn't. */
-function hasNews(kid: Kid, remote: SyncDoc) {
+/** True when this device has something the server doesn't (in the account's document or the family's copy). */
+function hasNews(kid: Kid, remote: Remote, familyOnly: boolean) {
   const s = getSettings()
   const mine = stampsOf(kid)
-  const r = remote.kids[kid.playlistId!] ?? {}
-  if (SYNCED_KID_FIELDS.some((f) => (mine[f] ?? 0) > (r[f]?.at ?? 0))) return true
+  const newerThan = (r: KidDoc = {}) => SYNCED_KID_FIELDS.some((f) => (mine[f] ?? 0) > (r[f]?.at ?? 0))
+  if (remote.family && familyKey(kid.kidName) && newerThan(familyKid(kid, remote))) return true
+  if (familyOnly) return false
+  if (newerThan(remote.kids[kid.playlistId!])) return true
   if (pinStamp(s) > (remote.pin?.at ?? 0)) return true
   const theirs = new Set(remote.deletedMixes ?? [])
   return s.deletedMixes.some((id) => !theirs.has(id))
@@ -108,12 +128,27 @@ export function syncActiveKid(): Promise<Set<string>> {
     if (!kid?.playlistId) return new Set<string>()
     const stillHere = () => getSettings().kidId === kidId && kidNow()?.playlistId === kid!.playlistId
     try {
-      let remote = await call('GET', 'main')
+      // Normally as the kid's account. A kid whose own account isn't signed in on this device (say, a
+      // grown-up's phone) still gets the family's copy, through the shared device account.
+      let acct: Acct = 'main'
+      let familyOnly = false
+      let remote: Remote
+      try {
+        remote = await call('GET', 'main')
+      } catch (e) {
+        if (!(e instanceof AuthError) || !deviceSignedIn()) throw e
+        acct = 'device'
+        familyOnly = true
+        remote = await call('GET', 'device')
+      }
+      // Only the family copy counts then: that account's own document belongs to other kids.
+      if (familyOnly) remote = { v: 1, kids: {}, ...(remote.family ? { family: remote.family } : {}) }
       if (!stillHere()) return new Set<string>()
       const changed = takeNewer(kid, remote)
       kid = kidNow()!
-      if (hasNews(kid, remote)) {
-        remote = await call('PUT', 'main', localDoc(kid))
+      if (hasNews(kid, remote, familyOnly)) {
+        remote = await call('PUT', acct, localDoc(kid, !!remote.family, familyOnly))
+        if (familyOnly) remote = { v: 1, kids: {}, ...(remote.family ? { family: remote.family } : {}) }
         if (stillHere()) for (const f of takeNewer(kidNow()!, remote)) changed.add(f)
       }
       lastSynced = Date.now()
