@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { useSeason, type Hat } from '../lib/season'
-import type { Accessory } from '../lib/store'
+import { useSettings, type Accessory, type ThemeName } from '../lib/store'
+import { BopLayers, bopLayers, hidesHeadphones, useSheetsReady, type Mood } from './Bop3D'
 
-export type Mood = 'happy' | 'singing' | 'sleepy' | 'wow'
+export type { Mood }
 
 type Props = {
   size?: number
@@ -13,18 +14,47 @@ type Props = {
   className?: string
   /** Wear today's holiday hat (off for the accessory picker, so kids see what they're choosing). */
   seasonal?: boolean
+  /** Bop's color; defaults to the active kid's theme (pass it where another kid's Bop is shown). */
+  theme?: ThemeName
 }
 
 const INK = '#3A2648'
 const PAD = 16
 const PAD_TOP = 26
 
-/** "Bop", the little music buddy. Colors follow the active theme. */
-export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', seasonal = true }: Props) {
+/** "Bop", the little music buddy: the rendered 3D Bop, with the drawn one standing in while it loads. */
+export function Mascot(props: Props) {
+  const { size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', seasonal = true } = props
+  const settings = useSettings()
   const season = useSeason()
   const hat = seasonal ? season?.hat : undefined
-  // A holiday hat takes the place of a bow, crown or kitty ears (headphones stay on).
-  if (hat && accessory !== 'headphones') accessory = 'none' as Accessory
+  const layers = bopLayers({ theme: props.theme ?? settings.theme, mood, accessory, hat, bop })
+  const ready = useSheetsReady(layers)
+  if (!layers || !ready) return <DrawnMascot {...props} hat={hat} />
+  return (
+    <span className={`mascot ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      <BopLayers layers={layers} size={size} />
+      {notes && (
+        <span className="mascot-notes">
+          <i>♪</i>
+          <i>♫</i>
+          <i>♪</i>
+        </span>
+      )}
+      {mood === 'sleepy' && (
+        <span className="bop3d-z" style={{ fontSize: (size * 16) / 120 }}>
+          <i>z</i>
+          <i>z</i>
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The drawn Bop (SVG). Colors follow the active theme. */
+function DrawnMascot({ size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', hat }: Props & { hat?: Hat }) {
+  // A holiday hat takes the place of a bow, crown or kitty ears (headphones stay on, except under a Santa hat).
+  if (hat && (accessory !== 'headphones' || hidesHeadphones(hat))) accessory = 'none' as Accessory
   return (
     <span
       className={`mascot ${bop ? 'is-bopping' : 'is-idle'} ${className}`}

@@ -2784,3 +2784,45 @@ code {
 [data-night='true'][data-season='fall'],
 [data-night='true'][data-season='thanksgiving'] { --bg: #1f1830; --b1: #4a2a18; --b2: #3e3416; --b3: #4a2220; --b4: #2e2a40; }
 [data-night='true'][data-season='halloween'] { --b1: #4a2a10; --b2: #2f1f52; --b3: #1d3a24; --b4: #3a1f3a; }
+
+/* The rendered 3D Bop (components/Bop3D.tsx): stacked sprite strips, one frame showing at a time. */
+.bop3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bop3d-layer {
+  position: absolute;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+}
+@keyframes bop3d-play {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
+.bop3d-z {
+  position: absolute;
+  left: 76%;
+  top: 4%;
+  color: #3a2648;
+  font-family: var(--font-display);
+  font-weight: 600;
+  pointer-events: none;
+}
+.bop3d-z i {
+  position: absolute;
+  font-style: normal;
+  animation: zz 2.4s ease-in-out infinite;
+}
+.bop3d-z i:nth-child(2) {
+  left: 0.8em;
+  top: -0.9em;
+  font-size: 0.75em;
+  animation-delay: 0.8s;
+}
+[data-night='true'] .bop3d-z {
+  color: #e9defc;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bop3d-layer { animation: none !important; }
+}
