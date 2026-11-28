@@ -729,7 +729,7 @@ function Settings({ me, onRenameKid }: { me: Me | null; onRenameKid: (name: stri
         />
         <Toggle
           label="Holiday themes"
-          hint={`Snow at Christmas, pumpkins at Halloween, hearts on Valentine's Day, and a hat for Bop. Right now: ${seasonOn(new Date()).label}.`}
+          hint={`Snow at Christmas, pumpkins at Halloween, hearts on Valentine's Day, and a hat for Mochi. Right now: ${seasonOn(new Date()).label}.`}
           on={s.seasonal !== false}
           onChange={(v) => updateSettings({ seasonal: v })}
         />

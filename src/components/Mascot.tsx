@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useSeason, type Hat } from '../lib/season'
 import type { Accessory } from '../lib/store'
 
@@ -16,16 +16,33 @@ type Props = {
 }
 
 const INK = '#3A2648'
-const PAD = 16
-const PAD_TOP = 26
+const CREAM = '#FFF6EE'
+const LINE = { stroke: INK, strokeWidth: 3.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 
-/** "Bop", the little music buddy. Colors follow the active theme. */
+// Mochi is drawn on a 200-wide canvas. The box the component sizes (`size` × `size`) shows x 20..180, y 56..216:
+// the body, arms, feet and shadow. The svg reaches past it (hats, ears, z's) so nothing is clipped on iPhone,
+// where overflow outside an <svg> isn't reliably painted.
+const BOX = { x: 20, y: 56, w: 160 }
+const VIEW = { y: -24, h: 250 }
+const BODY = 'M100 66c48 0 72 36 72 74 0 36-30 56-72 56s-72-20-72-56c0-38 24-74 72-74z'
+/** Hats and the bow and crown are drawn for the old 120-box head (brim centred on 60, 41); this places them on Mochi. */
+const ON_HEAD = 'translate(18.4 38.2) scale(1.36)'
+/** The Santa hat is pulled down over the head, so it sits a little higher to keep the brim clear of the eyes. */
+const SANTA_ON_HEAD = 'translate(18.4 30.4) scale(1.36)'
+/** The beanie is pulled over the whole top of Mochi's wide head. */
+const BEANIE_ON_HEAD = 'translate(4 31) scale(1.6)'
+const hatPlace = (hat: Hat) => (hat === 'santa' ? SANTA_ON_HEAD : hat === 'beanie' ? BEANIE_ON_HEAD : ON_HEAD)
+
+/** "Mochi", the little music buddy: a soft dumpling in a cozy sweater that follows the kid's theme color. */
 export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', seasonal = true }: Props) {
   const season = useSeason()
+  const clip = useId()
   const hat = seasonal ? season?.hat : undefined
   // A holiday hat takes the place of a bow, crown or kitty ears. Headphones stay on, except under the Santa hat,
-  // which is pulled down over Bop's whole head.
+  // which is pulled down over Mochi's whole head.
   if (hat && (accessory !== 'headphones' || hat === 'santa')) accessory = 'none' as Accessory
+  const k = size / BOX.w
+  const big = mood === 'wow'
   return (
     <span
       className={`mascot ${bop ? 'is-bopping' : mood === 'sleepy' ? 'is-sleepy' : 'is-idle'} ${className}`}
@@ -39,104 +56,139 @@ export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bo
           <i>♪</i>
         </span>
       )}
-      {/* The drawing gets room around it (hats, ears, z's) so nothing is clipped on iPhone, where
-          overflow outside an <svg> isn't reliably painted. Bop himself stays the same size and place. */}
       <svg
-        viewBox={`${-PAD} ${-PAD_TOP} ${120 + 2 * PAD} ${120 + PAD_TOP + PAD}`}
-        width={(size * (120 + 2 * PAD)) / 120}
-        height={(size * (120 + PAD_TOP + PAD)) / 120}
-        style={{ position: 'absolute', left: (-size * PAD) / 120, top: (-size * PAD_TOP) / 120 }}
+        viewBox={`0 ${VIEW.y} 200 ${VIEW.h}`}
+        width={200 * k}
+        height={VIEW.h * k}
+        style={{ position: 'absolute', left: -BOX.x * k, top: (VIEW.y - BOX.y) * k }}
       >
-        <ellipse className="mascot-shadow" cx="60" cy="113" rx="30" ry="5" fill={INK} fillOpacity=".13" />
+        <defs>
+          <clipPath id={clip}>
+            <path d={BODY} />
+          </clipPath>
+        </defs>
+        <ellipse className="mascot-shadow" cx="100" cy="206" rx="52" ry="6" fill={INK} fillOpacity=".13" />
+        <g className="mascot-foot mascot-footL">
+          <ellipse cx="80" cy="198" rx="14" ry="8.5" fill={CREAM} {...LINE} />
+        </g>
+        <g className="mascot-foot mascot-footR">
+          <ellipse cx="120" cy="198" rx="14" ry="8.5" fill={CREAM} {...LINE} />
+        </g>
         <g className="mascot-body">
+          {/* sweater sleeves and mittens */}
+          <g className="mascot-arm mascot-armL">
+            <ellipse cx="34" cy="158" rx="12" ry="20" transform="rotate(38 34 158)" fill="var(--accent)" {...LINE} />
+            <circle cx="24" cy="172" r="8.5" fill="var(--accent-deep)" {...LINE} />
+          </g>
+          <g className="mascot-arm mascot-armR">
+            <ellipse cx="166" cy="158" rx="12" ry="20" transform="rotate(-38 166 158)" fill="var(--accent)" {...LINE} />
+            <circle cx="176" cy="172" r="8.5" fill="var(--accent-deep)" {...LINE} />
+          </g>
           {accessory === 'ears' && (
-            <g>
-              <path d="M32 44 L27 13 L54 30 Z" fill="var(--accent)" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-              <path d="M88 44 L93 13 L66 30 Z" fill="var(--accent)" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-              <path d="M35 36 L33 22 L45 30 Z" fill="#FF9EC2" />
-              <path d="M85 36 L87 22 L75 30 Z" fill="#FF9EC2" />
+            <g {...LINE}>
+              <path d="M50 98C47 80 50 62 56 48C67 55 79 65 88 76Z" fill={CREAM} />
+              <path d="M150 98C153 80 150 62 144 48C133 55 121 65 112 76Z" fill={CREAM} />
+              <path d="M58 84C57 74 58 66 61 59C67 63 73 68 78 74Z" fill="#FFB3CF" stroke="none" />
+              <path d="M142 84C143 74 142 66 139 59C133 63 127 68 122 74Z" fill="#FFB3CF" stroke="none" />
             </g>
           )}
-          <path
-            d="M60 22c25 0 42 19 42 46 0 25-17 40-42 40S18 93 18 68c0-27 17-46 42-46z"
-            fill="var(--accent)"
-            stroke={INK}
-            strokeWidth="3"
-          />
-          <ellipse cx="60" cy="90" rx="22" ry="12" fill="#fff" opacity=".22" />
-          <ellipse cx="41" cy="40" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-32 41 40)" />
+          {/* the dumpling, its sweater, and one outline over both */}
+          <path d={BODY} fill={CREAM} />
+          <g clipPath={`url(#${clip})`}>
+            <rect x="20" y="140" width="160" height="70" fill="var(--accent)" />
+            {[44, 60, 76, 92, 108, 124, 140, 156].map((x) => (
+              <path key={x} d={`M${x} 150v46`} stroke="#fff" strokeWidth="2" opacity=".18" />
+            ))}
+            <path d="M20 140h160v12H20z" fill="var(--accent-deep)" />
+            <path d="M20 152c20 4 40-4 60 0s40-4 60 0 40-4 60 0" stroke="#fff" strokeWidth="2.5" fill="none" opacity=".5" />
+          </g>
+          <path d={BODY} fill="none" {...LINE} />
+          <path d="M94 168c-6-7 2-14 6-8 4-6 12 1 6 8l-6 6z" fill="#fff" opacity=".85" />
+          <ellipse cx="70" cy="90" rx="12" ry="6" fill="#fff" opacity=".8" transform="rotate(-28 70 90)" />
 
           {/* eyes */}
           {mood === 'sleepy' ? (
             <g stroke={INK} strokeWidth="3.4" strokeLinecap="round" fill="none">
-              <path d="M40 63q6 5 12 0" />
-              <path d="M68 63q6 5 12 0" />
+              <path d="M76 112q6 5 12 0" />
+              <path d="M112 112q6 5 12 0" />
             </g>
           ) : (
             <g className="mascot-look">
               <g className="mascot-eyes">
-                <ellipse cx="46" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
-                <ellipse cx="74" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
-                <circle cx="48.4" cy="57.6" r="2.2" fill="#fff" />
-                <circle cx="76.4" cy="57.6" r="2.2" fill="#fff" />
+                <ellipse cx="82" cy="112" rx={big ? 6.5 : 5} ry={big ? 8.5 : 6.5} fill={INK} />
+                <ellipse cx="118" cy="112" rx={big ? 6.5 : 5} ry={big ? 8.5 : 6.5} fill={INK} />
+                <circle cx={big ? 84.6 : 84.1} cy={big ? 108.4 : 109.3} r={big ? 2.6 : 2.1} fill="#fff" />
+                <circle cx={big ? 120.6 : 120.1} cy={big ? 108.4 : 109.3} r={big ? 2.6 : 2.1} fill="#fff" />
               </g>
             </g>
           )}
 
           {/* cheeks */}
           <g className="mascot-cheeks">
-            <ellipse cx="36" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
-            <ellipse cx="84" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
+            <ellipse cx="66" cy="124" rx="11" ry="6.5" fill="#F0367A" opacity=".4" />
+            <ellipse cx="134" cy="124" rx="11" ry="6.5" fill="#F0367A" opacity=".4" />
           </g>
 
           {/* mouth */}
-          {mood === 'singing' || mood === 'wow' ? (
-            <g className={mood === 'singing' ? 'mascot-mouth-sing' : ''}>
-              <ellipse cx="60" cy="78" rx="6" ry="7" fill={INK} />
-              <ellipse cx="60" cy="82" rx="3.6" ry="2.6" fill="#FF7FA8" />
+          {mood === 'singing' ? (
+            <g className="mascot-mouth-sing">
+              <ellipse cx="100" cy="125" rx="5" ry="6.5" fill={INK} />
+              <ellipse cx="100" cy="128.5" rx="3" ry="2" fill="#FF7FA8" />
             </g>
+          ) : mood === 'wow' ? (
+            <ellipse cx="100" cy="125" rx="4.5" ry="5.5" fill={INK} />
           ) : mood === 'sleepy' ? (
-            <path d="M55 79q5 3 10 0" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none" />
+            <path d="M96 123q4 3 8 0" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none" />
           ) : (
-            <path d="M52 74q8 8 16 0" stroke={INK} strokeWidth="3.4" strokeLinecap="round" fill="none" />
+            <path d="M93 121q3.5 4.5 7 0q3.5 4.5 7 0" fill="none" {...LINE} strokeWidth="3" />
           )}
 
           {accessory === 'headphones' && (
             <g>
-              <path d="M22 64C20 34 39 17 60 17s40 17 38 47" stroke={INK} strokeWidth="6" fill="none" strokeLinecap="round" />
-              <rect x="11" y="54" width="17" height="28" rx="8.5" fill="#fff" stroke={INK} strokeWidth="3" />
-              <rect x="92" y="54" width="17" height="28" rx="8.5" fill="#fff" stroke={INK} strokeWidth="3" />
-              <rect x="15" y="59" width="9" height="18" rx="4.5" fill="var(--accent-deep)" />
-              <rect x="96" y="59" width="9" height="18" rx="4.5" fill="var(--accent-deep)" />
+              <path d="M34 128C28 70 62 50 100 50s72 20 66 78" stroke={INK} strokeWidth="8" fill="none" strokeLinecap="round" />
+              <rect x="17" y="108" width="22" height="38" rx="11" fill="#fff" {...LINE} />
+              <rect x="22" y="115" width="12" height="24" rx="6" fill="var(--accent-deep)" />
+              <rect x="161" y="108" width="22" height="38" rx="11" fill="#fff" {...LINE} />
+              <rect x="166" y="115" width="12" height="24" rx="6" fill="var(--accent-deep)" />
             </g>
           )}
           {accessory === 'bow' && (
-            <g stroke={INK} strokeWidth="2.6" strokeLinejoin="round">
+            <g transform={ON_HEAD} stroke={INK} strokeWidth="2.6" strokeLinejoin="round">
               <path d="M84 26 L70 15 Q65 13 65 19 L66 31 Q67 36 72 33 Z" fill="#FF5C9A" />
               <path d="M84 26 L98 15 Q103 13 103 19 L102 31 Q101 36 96 33 Z" fill="#FF5C9A" />
               <circle cx="84" cy="26" r="5" fill="#FF8FB8" />
             </g>
           )}
           {accessory === 'crown' && (
-            <g stroke={INK} strokeWidth="2.8" strokeLinejoin="round">
+            <g transform={ON_HEAD} stroke={INK} strokeWidth="2.8" strokeLinejoin="round">
               <path d="M40 30 L43 9 L52 20 L60 5 L68 20 L77 9 L80 30 Z" fill="#FFC93C" />
               <circle cx="60" cy="22" r="3" fill="#FF5C9A" strokeWidth="2" />
               <circle cx="47" cy="25" r="2.3" fill="#7DE3C3" strokeWidth="1.8" />
               <circle cx="73" cy="25" r="2.3" fill="#8CC8FF" strokeWidth="1.8" />
             </g>
           )}
-          {hat && HATS[hat]}
+          {hat === 'sunglasses' ? SUNGLASSES : hat && <g transform={hatPlace(hat)}>{HATS[hat]}</g>}
         </g>
         {mood === 'sleepy' && (
           <g className="mascot-z" fill={INK} fontFamily="Fredoka, sans-serif" fontWeight="600">
-            <text x="92" y="30" fontSize="16">z</text>
-            <text x="102" y="16" fontSize="12">z</text>
+            <text x="150" y="74" fontSize="22">z</text>
+            <text x="164" y="56" fontSize="16">z</text>
           </g>
         )}
       </svg>
     </span>
   )
 }
+
+/** Sunglasses sit on Mochi's own eyes, so they're drawn on Mochi's canvas. */
+const SUNGLASSES = (
+  <g stroke={INK} strokeWidth="3" strokeLinejoin="round">
+    <path d="M94 110Q100 106 106 110" fill="none" />
+    <rect x="66" y="101" width="30" height="22" rx="10" fill="#2B2140" />
+    <rect x="104" y="101" width="30" height="22" rx="10" fill="#2B2140" />
+    <path d="M73 107L80 107M111 107L118 107" stroke="#fff" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+  </g>
+)
 
 const heart = (x: number, y: number, r: number, fill: string) => (
   <path
@@ -173,39 +225,31 @@ const PUFF = (puffs: Puff[]) => (
   </g>
 )
 
-/** Holiday hats, drawn on Bop's 120×120 canvas (the top of the head is around y = 22). */
+/** Holiday hats, drawn for the old 120×120 head (top of the head around y = 22); ON_HEAD places them on Mochi. */
 const HATS: Record<Hat, ReactNode> = {
-  // A cozy, slouchy Santa hat pulled down over the whole head: loose fabric above it, a soft tip flopping over to
-  // Bop's left, a fluffy brim and pompom (puffs: ink circles first, white on top, so only the outside is outlined).
+  // A cozy Santa hat pulled down over the whole head: one piece of soft fabric with a thick tip folding over the
+  // side, a big pompom by the cheek and a fluffy brim (puffs: ink circles first, white on top, so only the outside
+  // is outlined).
   santa: (
     <g strokeLinejoin="round" strokeLinecap="round">
-      {/* loose crown: lots of slack above the head */}
       <path
-        d="M15 44C12 22 24 2 44 -6C56 -11 70 -10 80 -4C88 2 97 14 102 26C104 32 104 38 104 42Z"
+        d="M14 46C10 22 24 0 46 -6C72 -15 107 -9 119 10C126 23 129 42 127 58C121 61 115 61 110 58C111 42 108 24 95 11C94 24 97 36 98 46Z"
         fill="#E8344E"
         stroke={INK}
         strokeWidth="2.8"
       />
-      <path d="M26 30C28 16 36 4 48 -3" stroke="#FF8A9A" strokeWidth="4.5" fill="none" opacity=".7" />
-      <path d="M42 38C46 30 48 22 46 12" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".5" />
-      <path d="M78 36C82 28 86 22 92 18" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".45" />
-      {/* the slouchy tip, flopping over Bop's left and hanging down */}
-      <g className="santa-flop">
-        <path
-          d="M56 -8C78 -21 104 -16 118 2C123 9 126 18 126 27L121 27C119 20 115 14 109 9C99 1 87 -1 76 1C66 3 56 1 56 -8Z"
-          fill="#E8344E"
-          stroke={INK}
-          strokeWidth="2.8"
-        />
-        <path d="M74 -10C90 -12 104 -6 113 4" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".6" />
-        <g className="santa-pom">
-          {PUFF([[123, 32, 6.4], [128, 36, 4.8], [122, 39, 5.2], [118, 34, 4.4], [126, 41, 4]])}
-        </g>
+      <path d="M24 32C26 18 34 7 46 1" stroke="#FF8A9A" strokeWidth="5" fill="none" opacity=".7" />
+      <path d="M62 -6C84 -9 104 2 114 20" stroke="#FF8A9A" strokeWidth="3.5" fill="none" opacity=".5" />
+      <path d="M40 40C44 32 46 24 44 15" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".4" />
+      <path d="M102 10C112 20 117 34 118 50" stroke="#C4233B" strokeWidth="2.6" fill="none" opacity=".4" />
+      <path d="M82 6C88 16 90 28 89 40" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".35" />
+      <g className="santa-pom">
+        {PUFF([[117, 65, 9], [125, 69, 6.5], [117, 74, 7], [109, 69, 6], [123, 76, 5.5], [112, 76, 5]])}
       </g>
       {PUFF(
         Array.from({ length: 10 }, (_, i): Puff => {
           const x = 14 + i * 10.2
-          return [x, 41 + ((x - 60) / 46) ** 2 * 6 + (i % 2 ? 1.3 : -1.3), i % 2 ? 7.4 : 8]
+          return [x, 42 + ((x - 60) / 46) ** 2 * 6 + (i % 2 ? 1.4 : -1.4), i % 2 ? 8 : 8.8]
         }),
       )}
     </g>

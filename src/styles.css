@@ -442,14 +442,29 @@ code {
 }
 .mascot-body {
   transform-box: view-box;
-  transform-origin: 60px 108px;
+  transform-origin: 100px 200px;
 }
+.mascot-arm,
+.mascot-foot {
+  transform-box: view-box;
+}
+.mascot-armL { transform-origin: 44px 142px; }
+.mascot-armR { transform-origin: 156px 142px; }
+.mascot-footL { transform-origin: 80px 206px; }
+.mascot-footR { transform-origin: 120px 206px; }
+.mascot.is-idle .mascot-armL { animation: arm-rest-l 3.2s ease-in-out infinite; }
+.mascot.is-idle .mascot-armR { animation: arm-rest-r 3.2s ease-in-out infinite; }
+/* dancing: wave one arm then the other, step left then right */
+.mascot.is-bopping .mascot-armL { animation: arm-wave-l 1s ease-in-out infinite; }
+.mascot.is-bopping .mascot-armR { animation: arm-wave-r 1s ease-in-out infinite; }
+.mascot.is-bopping .mascot-footL { animation: step-l 1s ease-in-out infinite; }
+.mascot.is-bopping .mascot-footR { animation: step-r 1s ease-in-out infinite; }
 .mascot.is-idle .mascot-body {
   animation: idle 3.2s ease-in-out infinite;
 }
 .mascot.is-idle .mascot-shadow {
   animation: idle-shadow 3.2s ease-in-out infinite;
-  transform-origin: 60px 113px;
+  transform-origin: 100px 206px;
   transform-box: view-box;
 }
 .mascot.is-sleepy .mascot-body {
@@ -460,7 +475,7 @@ code {
 }
 .mascot.is-bopping .mascot-shadow {
   animation: bop-shadow 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  transform-origin: 60px 113px;
+  transform-origin: 100px 206px;
   transform-box: view-box;
 }
 .mascot-eyes {
@@ -475,23 +490,14 @@ code {
 .mascot-cheeks {
   animation: cheeks 3.2s ease-in-out infinite;
 }
-.santa-flop {
-  transform-box: view-box;
-  transform-origin: 66px -4px;
-  animation: flop 3.2s ease-in-out infinite;
-}
 .santa-pom {
   transform-box: view-box;
-  transform-origin: 123px 28px;
+  transform-origin: 117px 58px;
   animation: pom 3.2s ease-in-out infinite;
-}
-.mascot.is-bopping .santa-flop {
-  animation: flop-bop 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 .mascot.is-bopping .santa-pom {
   animation: pom-bop 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-.mascot.is-sleepy .santa-flop,
 .mascot.is-sleepy .santa-pom {
   animation-duration: 4.4s;
 }
@@ -509,7 +515,7 @@ code {
 
 @keyframes idle {
   0%, 100% { transform: translateY(0) scale(1.012, 0.988) rotate(0); }
-  50% { transform: translateY(-3.5px) scale(0.992, 1.01) rotate(-1.2deg); }
+  50% { transform: translateY(-4.5px) scale(0.992, 1.01) rotate(-1.2deg); }
 }
 @keyframes idle-shadow {
   0%, 100% { transform: scale(1); }
@@ -519,22 +525,20 @@ code {
   0%, 100% { transform: scale(1.02, 0.98) rotate(-2deg); }
   50% { transform: scale(0.99, 1.015) rotate(-2.6deg); }
 }
+@keyframes arm-rest-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(7deg); } }
+@keyframes arm-rest-r { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
+@keyframes arm-wave-l { 0%, 50%, 100% { transform: rotate(8deg); } 25% { transform: rotate(118deg); } }
+@keyframes arm-wave-r { 0%, 50%, 100% { transform: rotate(-8deg); } 75% { transform: rotate(-118deg); } }
+@keyframes step-l { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-9px) rotate(-10deg); } }
+@keyframes step-r { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-9px) rotate(10deg); } }
 @keyframes look {
   0%, 26%, 40%, 62%, 76%, 100% { transform: translate(0, 0); }
-  30%, 36% { transform: translate(-1.6px, 0.3px); }
-  66%, 72% { transform: translate(1.6px, -0.3px); }
+  30%, 36% { transform: translate(-2.2px, 0.4px); }
+  66%, 72% { transform: translate(2.2px, -0.4px); }
 }
 @keyframes cheeks {
   0%, 100% { opacity: 0.8; }
   50% { opacity: 1; }
-}
-@keyframes flop {
-  0%, 100% { transform: rotate(-1.5deg); }
-  50% { transform: rotate(2.5deg); }
-}
-@keyframes flop-bop {
-  from { transform: rotate(3deg); }
-  to { transform: rotate(-3deg); }
 }
 @keyframes pom-bop {
   from { transform: rotate(12deg); }
@@ -545,8 +549,8 @@ code {
   50% { transform: rotate(7deg); }
 }
 @keyframes bop {
-  0% { transform: translateY(0) scale(1.06, 0.94) rotate(-3deg); }
-  100% { transform: translateY(-9px) scale(0.97, 1.04) rotate(3deg); }
+  0% { transform: translateY(0) scale(1.05, 0.95) rotate(-4deg); }
+  100% { transform: translateY(-13px) scale(0.97, 1.03) rotate(4deg); }
 }
 @keyframes bop-shadow {
   0% { transform: scale(1); opacity: 0.9; }
