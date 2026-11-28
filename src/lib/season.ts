@@ -146,12 +146,11 @@ export const SEASONS: Record<SeasonId, Season> = {
 export function seasonOn(d: Date): Season {
   const n = md(d)
   const y = d.getFullYear()
-  const tg = thanksgiving(y)
   const easter = easterSunday(y)
   const day = new Date(y, d.getMonth(), d.getDate())
 
-  // Holidays first.
-  if (day >= addDays(tg, -1) && day <= addDays(tg, 3)) return SEASONS.thanksgiving // Wed – Sun
+  // Holidays first. Christmas runs the whole stretch, Thanksgiving week included (Thanksgiving stays
+  // available as a ?season=thanksgiving preview).
   if (n === 1231 || n === 101) return SEASONS.newyear
   if (n >= 1115 || n <= 106) return SEASONS.christmas // mid-November through Epiphany
   if (n >= 207 && n <= 214) return SEASONS.valentines
