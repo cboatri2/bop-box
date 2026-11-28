@@ -98,7 +98,7 @@ export function ParentPanel({ me, songs, playlists, grownup, pickedId, onApprove
             className={`kid-chip ${k.id === s.kidId ? 'is-on' : ''}`}
             onClick={() => setActiveKid(k.id)}
           >
-            <Mascot size={34} accessory={k.accessory} seasonal={false} theme={k.theme} />
+            <Mascot size={34} accessory={k.accessory} seasonal={false} />
             {k.kidName}
           </button>
         ))}

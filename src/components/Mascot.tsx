@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { useSeason, type Hat } from '../lib/season'
-import { useSettings, type Accessory, type ThemeName } from '../lib/store'
-import { BopLayers, bopLayers, hidesHeadphones, useSheetsReady, type Mood } from './Bop3D'
+import type { Accessory } from '../lib/store'
 
-export type { Mood }
+export type Mood = 'happy' | 'singing' | 'sleepy' | 'wow'
 
 type Props = {
   size?: number
@@ -14,50 +13,22 @@ type Props = {
   className?: string
   /** Wear today's holiday hat (off for the accessory picker, so kids see what they're choosing). */
   seasonal?: boolean
-  /** Bop's color; defaults to the active kid's theme (pass it where another kid's Bop is shown). */
-  theme?: ThemeName
 }
 
 const INK = '#3A2648'
 const PAD = 16
 const PAD_TOP = 26
 
-/** "Bop", the little music buddy: the rendered 3D Bop, with the drawn one standing in while it loads. */
-export function Mascot(props: Props) {
-  const { size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', seasonal = true } = props
-  const settings = useSettings()
+/** "Bop", the little music buddy. Colors follow the active theme. */
+export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', seasonal = true }: Props) {
   const season = useSeason()
   const hat = seasonal ? season?.hat : undefined
-  const layers = bopLayers({ theme: props.theme ?? settings.theme, mood, accessory, hat, bop })
-  const ready = useSheetsReady(layers)
-  if (!layers || !ready) return <DrawnMascot {...props} hat={hat} />
-  return (
-    <span className={`mascot ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-      <BopLayers layers={layers} size={size} />
-      {notes && (
-        <span className="mascot-notes">
-          <i>♪</i>
-          <i>♫</i>
-          <i>♪</i>
-        </span>
-      )}
-      {mood === 'sleepy' && (
-        <span className="bop3d-z" style={{ fontSize: (size * 16) / 120 }}>
-          <i>z</i>
-          <i>z</i>
-        </span>
-      )}
-    </span>
-  )
-}
-
-/** The drawn Bop (SVG). Colors follow the active theme. */
-function DrawnMascot({ size = 96, mood = 'happy', accessory = 'headphones', bop, notes, className = '', hat }: Props & { hat?: Hat }) {
-  // A holiday hat takes the place of a bow, crown or kitty ears (headphones stay on, except under a Santa hat).
-  if (hat && (accessory !== 'headphones' || hidesHeadphones(hat))) accessory = 'none' as Accessory
+  // A holiday hat takes the place of a bow, crown or kitty ears. Headphones stay on, except under the Santa hat,
+  // which is pulled down over Bop's whole head.
+  if (hat && (accessory !== 'headphones' || hat === 'santa')) accessory = 'none' as Accessory
   return (
     <span
-      className={`mascot ${bop ? 'is-bopping' : 'is-idle'} ${className}`}
+      className={`mascot ${bop ? 'is-bopping' : mood === 'sleepy' ? 'is-sleepy' : 'is-idle'} ${className}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -102,17 +73,21 @@ function DrawnMascot({ size = 96, mood = 'happy', accessory = 'headphones', bop,
               <path d="M68 63q6 5 12 0" />
             </g>
           ) : (
-            <g className="mascot-eyes">
-              <ellipse cx="46" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
-              <ellipse cx="74" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
-              <circle cx="48.4" cy="57.6" r="2.2" fill="#fff" />
-              <circle cx="76.4" cy="57.6" r="2.2" fill="#fff" />
+            <g className="mascot-look">
+              <g className="mascot-eyes">
+                <ellipse cx="46" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
+                <ellipse cx="74" cy="61" rx={mood === 'wow' ? 7 : 5.5} ry={mood === 'wow' ? 8.5 : 7} fill={INK} />
+                <circle cx="48.4" cy="57.6" r="2.2" fill="#fff" />
+                <circle cx="76.4" cy="57.6" r="2.2" fill="#fff" />
+              </g>
             </g>
           )}
 
           {/* cheeks */}
-          <ellipse cx="36" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
-          <ellipse cx="84" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
+          <g className="mascot-cheeks">
+            <ellipse cx="36" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
+            <ellipse cx="84" cy="75" rx="6.5" ry="4" fill="#F0367A" opacity=".42" />
+          </g>
 
           {/* mouth */}
           {mood === 'singing' || mood === 'wow' ? (
@@ -182,13 +157,57 @@ const daisy = (x: number, y: number, petal: string) => (
   </g>
 )
 
+type Puff = [number, number, number]
+/** Fluffy fur: ink circles a little bigger underneath, white circles on top. */
+const PUFF = (puffs: Puff[]) => (
+  <g>
+    {puffs.map(([x, y, r], i) => (
+      <circle key={`o${i}`} cx={x} cy={y} r={r + 1.4} fill={INK} />
+    ))}
+    {puffs.map(([x, y, r], i) => (
+      <circle key={`f${i}`} cx={x} cy={y} r={r} fill="#fff" />
+    ))}
+    {puffs.map(([x, y, r], i) => (
+      <circle key={`s${i}`} cx={x - r * 0.3} cy={y + r * 0.35} r={r * 0.45} fill="#EFE7F5" />
+    ))}
+  </g>
+)
+
 /** Holiday hats, drawn on Bop's 120×120 canvas (the top of the head is around y = 22). */
 const HATS: Record<Hat, ReactNode> = {
+  // A cozy, slouchy Santa hat pulled down over the whole head: loose fabric above it, a soft tip flopping over to
+  // Bop's left, a fluffy brim and pompom (puffs: ink circles first, white on top, so only the outside is outlined).
   santa: (
-    <g stroke={INK} strokeWidth="2.8" strokeLinejoin="round">
-      <path d="M33 27C34 10 52 1 70 3C86 5 97 16 101 31C95 25 89 21 84 21L87 27Z" fill="#E8344E" />
-      <circle cx="101" cy="33" r="6.5" fill="#fff" />
-      <rect x="29" y="22" width="62" height="12" rx="6" fill="#fff" />
+    <g strokeLinejoin="round" strokeLinecap="round">
+      {/* loose crown: lots of slack above the head */}
+      <path
+        d="M15 44C12 22 24 2 44 -6C56 -11 70 -10 80 -4C88 2 97 14 102 26C104 32 104 38 104 42Z"
+        fill="#E8344E"
+        stroke={INK}
+        strokeWidth="2.8"
+      />
+      <path d="M26 30C28 16 36 4 48 -3" stroke="#FF8A9A" strokeWidth="4.5" fill="none" opacity=".7" />
+      <path d="M42 38C46 30 48 22 46 12" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".5" />
+      <path d="M78 36C82 28 86 22 92 18" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".45" />
+      {/* the slouchy tip, flopping over Bop's left and hanging down */}
+      <g className="santa-flop">
+        <path
+          d="M56 -8C78 -21 104 -16 118 2C123 9 126 18 126 27L121 27C119 20 115 14 109 9C99 1 87 -1 76 1C66 3 56 1 56 -8Z"
+          fill="#E8344E"
+          stroke={INK}
+          strokeWidth="2.8"
+        />
+        <path d="M74 -10C90 -12 104 -6 113 4" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".6" />
+        <g className="santa-pom">
+          {PUFF([[123, 32, 6.4], [128, 36, 4.8], [122, 39, 5.2], [118, 34, 4.4], [126, 41, 4]])}
+        </g>
+      </g>
+      {PUFF(
+        Array.from({ length: 10 }, (_, i): Puff => {
+          const x = 14 + i * 10.2
+          return [x, 41 + ((x - 60) / 46) ** 2 * 6 + (i % 2 ? 1.3 : -1.3), i % 2 ? 7.4 : 8]
+        }),
+      )}
     </g>
   ),
   party: (

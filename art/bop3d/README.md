@@ -1,5 +1,9 @@
 # Bop in 3D
 
+> Not used by the app right now: on 2026-11-28 Bop went back to the drawn SVG (`src/components/Mascot.tsx`).
+> This pipeline is kept so the 3D look can be rendered again if wanted (pack into `src/assets/bop3d` and restore
+> `src/components/Bop3D.tsx` from commit f854873).
+
 Bop is a parametric Blender model (`bop.py`), rendered in Cycles on a transparent background and packed into
 sprite strips the app plays (`pack.py` → `src/assets/bop3d/`). It is the same programmatic pipeline as the
 TopperSwap reel renders: everything is built from code, and every frame is a pure function of its frame number.

@@ -447,6 +447,14 @@ code {
 .mascot.is-idle .mascot-body {
   animation: idle 3.2s ease-in-out infinite;
 }
+.mascot.is-idle .mascot-shadow {
+  animation: idle-shadow 3.2s ease-in-out infinite;
+  transform-origin: 60px 113px;
+  transform-box: view-box;
+}
+.mascot.is-sleepy .mascot-body {
+  animation: sleep-breathe 4.4s ease-in-out infinite;
+}
 .mascot.is-bopping .mascot-body {
   animation: bop 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
@@ -459,6 +467,33 @@ code {
   transform-box: fill-box;
   transform-origin: center;
   animation: blink 4.6s infinite;
+}
+/* Small signs of life: eyes glance around now and then, cheeks glow, the Santa hat's tip and pompom sway. */
+.mascot-look {
+  animation: look 9s ease-in-out infinite;
+}
+.mascot-cheeks {
+  animation: cheeks 3.2s ease-in-out infinite;
+}
+.santa-flop {
+  transform-box: view-box;
+  transform-origin: 66px -4px;
+  animation: flop 3.2s ease-in-out infinite;
+}
+.santa-pom {
+  transform-box: view-box;
+  transform-origin: 123px 28px;
+  animation: pom 3.2s ease-in-out infinite;
+}
+.mascot.is-bopping .santa-flop {
+  animation: flop-bop 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.mascot.is-bopping .santa-pom {
+  animation: pom-bop 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.mascot.is-sleepy .santa-flop,
+.mascot.is-sleepy .santa-pom {
+  animation-duration: 4.4s;
 }
 .mascot-mouth-sing {
   transform-box: fill-box;
@@ -473,8 +508,41 @@ code {
 }
 
 @keyframes idle {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(-4px) rotate(-1.5deg); }
+  0%, 100% { transform: translateY(0) scale(1.012, 0.988) rotate(0); }
+  50% { transform: translateY(-3.5px) scale(0.992, 1.01) rotate(-1.2deg); }
+}
+@keyframes idle-shadow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.92); opacity: 0.8; }
+}
+@keyframes sleep-breathe {
+  0%, 100% { transform: scale(1.02, 0.98) rotate(-2deg); }
+  50% { transform: scale(0.99, 1.015) rotate(-2.6deg); }
+}
+@keyframes look {
+  0%, 26%, 40%, 62%, 76%, 100% { transform: translate(0, 0); }
+  30%, 36% { transform: translate(-1.6px, 0.3px); }
+  66%, 72% { transform: translate(1.6px, -0.3px); }
+}
+@keyframes cheeks {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+@keyframes flop {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes flop-bop {
+  from { transform: rotate(3deg); }
+  to { transform: rotate(-3deg); }
+}
+@keyframes pom-bop {
+  from { transform: rotate(12deg); }
+  to { transform: rotate(-10deg); }
+}
+@keyframes pom {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
 }
 @keyframes bop {
   0% { transform: translateY(0) scale(1.06, 0.94) rotate(-3deg); }
@@ -2784,45 +2852,3 @@ code {
 [data-night='true'][data-season='fall'],
 [data-night='true'][data-season='thanksgiving'] { --bg: #1f1830; --b1: #4a2a18; --b2: #3e3416; --b3: #4a2220; --b4: #2e2a40; }
 [data-night='true'][data-season='halloween'] { --b1: #4a2a10; --b2: #2f1f52; --b3: #1d3a24; --b4: #3a1f3a; }
-
-/* The rendered 3D Bop (components/Bop3D.tsx): stacked sprite strips, one frame showing at a time. */
-.bop3d {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.bop3d-layer {
-  position: absolute;
-  background-repeat: no-repeat;
-  background-position: 0 0;
-}
-@keyframes bop3d-play {
-  from { background-position-x: 0%; }
-  to { background-position-x: 100%; }
-}
-.bop3d-z {
-  position: absolute;
-  left: 76%;
-  top: 4%;
-  color: #3a2648;
-  font-family: var(--font-display);
-  font-weight: 600;
-  pointer-events: none;
-}
-.bop3d-z i {
-  position: absolute;
-  font-style: normal;
-  animation: zz 2.4s ease-in-out infinite;
-}
-.bop3d-z i:nth-child(2) {
-  left: 0.8em;
-  top: -0.9em;
-  font-size: 0.75em;
-  animation-delay: 0.8s;
-}
-[data-night='true'] .bop3d-z {
-  color: #e9defc;
-}
-@media (prefers-reduced-motion: reduce) {
-  .bop3d-layer { animation: none !important; }
-}

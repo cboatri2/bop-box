@@ -27,7 +27,7 @@ export function WhoIsListening({ kids, onPick, onGrownUps }: { kids: Kid[]; onPi
             }}
           >
             <span className="who-avatar">
-              <Mascot size={110} accessory={k.accessory} theme={k.theme} />
+              <Mascot size={110} accessory={k.accessory} />
             </span>
             <span className="who-name">{k.kidName}</span>
           </motion.button>
