@@ -226,14 +226,14 @@ const PUFF = (puffs: Puff[]) => (
  * left side, hanging down along the sleeve; the right arm is its mirror image. */
 const MITTEN = 'M-8 23C-12 23-17 22-19.5 26.5C-22 31-18.5 36-13.5 35C-14 40-11.5 45-5.5 47C1.5 49.5 10 47 12.5 39.5C14.5 33 13 27 10 23Z'
 const ARM = (
-  <g transform="translate(38 158) rotate(40)">
-    <ellipse cx="0" cy="3" rx="12.5" ry="13" fill="var(--accent)" {...LINE} />
-    <g transform="translate(0 13) scale(1.15) translate(0 -22)">
-      <path d={MITTEN} fill="var(--accent-deep)" {...LINE} strokeWidth={3.5 / 1.15} />
+  <g transform="translate(35 150) rotate(34)">
+    <ellipse cx="0" cy="3" rx="11" ry="12" fill="var(--accent)" {...LINE} />
+    <g transform="translate(0 12) scale(1) translate(0 -22)">
+      <path d={MITTEN} fill="var(--accent-deep)" {...LINE} />
       <path d="M2 41C6 41 8.5 38.5 9 35" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".35" />
     </g>
-    <g transform="translate(0 13)">
-      {PUFF([[-11, 0, 5.6], [-3.8, 1.4, 6], [3.8, 1.4, 6], [11, 0, 5.6]])}
+    <g transform="translate(0 12)">
+      {PUFF([[-10, 0, 5], [-3.4, 1.2, 5.4], [3.4, 1.2, 5.4], [10, 0, 5]])}
     </g>
   </g>
 )
