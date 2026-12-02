@@ -23,7 +23,7 @@ const LINE = { stroke: INK, strokeWidth: 3.5, strokeLinejoin: 'round', strokeLin
 // the body, arms, feet and shadow. The svg reaches past it (hats, ears, z's) so nothing is clipped on iPhone,
 // where overflow outside an <svg> isn't reliably painted.
 const BOX = { x: 20, y: 56, w: 160 }
-const VIEW = { y: -24, h: 250 }
+const VIEW = { x: -12, w: 224, y: -24, h: 250 }
 const BODY = 'M100 66c48 0 72 36 72 74 0 36-30 56-72 56s-72-20-72-56c0-38 24-74 72-74z'
 /** Hats and the bow and crown are drawn for the old 120-box head (brim centred on 60, 41); this places them on Mochi. */
 const ON_HEAD = 'translate(18.4 38.2) scale(1.36)'
@@ -57,10 +57,10 @@ export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bo
         </span>
       )}
       <svg
-        viewBox={`0 ${VIEW.y} 200 ${VIEW.h}`}
-        width={200 * k}
+        viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
+        width={VIEW.w * k}
         height={VIEW.h * k}
-        style={{ position: 'absolute', left: -BOX.x * k, top: (VIEW.y - BOX.y) * k }}
+        style={{ position: 'absolute', left: (VIEW.x - BOX.x) * k, top: (VIEW.y - BOX.y) * k }}
       >
         <defs>
           <clipPath id={clip}>
@@ -76,13 +76,9 @@ export function Mascot({ size = 96, mood = 'happy', accessory = 'headphones', bo
         </g>
         <g className="mascot-body">
           {/* sweater sleeves and mittens */}
-          <g className="mascot-arm mascot-armL">
-            <ellipse cx="34" cy="158" rx="12" ry="20" transform="rotate(38 34 158)" fill="var(--accent)" {...LINE} />
-            <circle cx="24" cy="172" r="8.5" fill="var(--accent-deep)" {...LINE} />
-          </g>
+          <g className="mascot-arm mascot-armL">{ARM}</g>
           <g className="mascot-arm mascot-armR">
-            <ellipse cx="166" cy="158" rx="12" ry="20" transform="rotate(-38 166 158)" fill="var(--accent)" {...LINE} />
-            <circle cx="176" cy="172" r="8.5" fill="var(--accent-deep)" {...LINE} />
+            <g transform="translate(200 0) scale(-1 1)">{ARM}</g>
           </g>
           {accessory === 'ears' && (
             <g {...LINE}>
@@ -210,6 +206,7 @@ const daisy = (x: number, y: number, petal: string) => (
 )
 
 type Puff = [number, number, number]
+
 /** Fluffy fur: ink circles a little bigger underneath, white circles on top. */
 const PUFF = (puffs: Puff[]) => (
   <g>
@@ -225,6 +222,22 @@ const PUFF = (puffs: Puff[]) => (
   </g>
 )
 
+/** One arm: a sweater sleeve, a big cozy mitten with a thumb, and a fluffy cuff where they meet. Drawn for the
+ * left side, hanging down along the sleeve; the right arm is its mirror image. */
+const MITTEN = 'M-8 23C-12 23-17 22-19.5 26.5C-22 31-18.5 36-13.5 35C-14 40-11.5 45-5.5 47C1.5 49.5 10 47 12.5 39.5C14.5 33 13 27 10 23Z'
+const ARM = (
+  <g transform="translate(38 158) rotate(40)">
+    <ellipse cx="0" cy="3" rx="12.5" ry="13" fill="var(--accent)" {...LINE} />
+    <g transform="translate(0 13) scale(1.15) translate(0 -22)">
+      <path d={MITTEN} fill="var(--accent-deep)" {...LINE} strokeWidth={3.5 / 1.15} />
+      <path d="M2 41C6 41 8.5 38.5 9 35" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".35" />
+    </g>
+    <g transform="translate(0 13)">
+      {PUFF([[-11, 0, 5.6], [-3.8, 1.4, 6], [3.8, 1.4, 6], [11, 0, 5.6]])}
+    </g>
+  </g>
+)
+
 /** Holiday hats, drawn for the old 120×120 head (top of the head around y = 22); ON_HEAD places them on Mochi. */
 const HATS: Record<Hat, ReactNode> = {
   // A cozy Santa hat pulled down over the whole head: one piece of soft fabric with a thick tip folding over the
@@ -233,7 +246,7 @@ const HATS: Record<Hat, ReactNode> = {
   santa: (
     <g strokeLinejoin="round" strokeLinecap="round">
       <path
-        d="M14 46C10 22 24 0 46 -6C72 -15 107 -9 119 10C126 23 129 42 127 58C121 61 115 61 110 58C111 42 108 24 95 11C94 24 97 36 98 46Z"
+        d="M14 46C10 22 24 0 46 -6C72 -15 107 -9 119 10C126 23 129 42 127 58C121 61 115 61 110 58C109 53 107 49 104 46Z"
         fill="#E8344E"
         stroke={INK}
         strokeWidth="2.8"
@@ -243,6 +256,8 @@ const HATS: Record<Hat, ReactNode> = {
       <path d="M40 40C44 32 46 24 44 15" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".4" />
       <path d="M102 10C112 20 117 34 118 50" stroke="#C4233B" strokeWidth="2.6" fill="none" opacity=".4" />
       <path d="M82 6C88 16 90 28 89 40" stroke="#C4233B" strokeWidth="2.4" fill="none" opacity=".35" />
+      {/* a soft crease where the tip folds over */}
+      <path d="M99 12C104 17 107 24 108 31" stroke={INK} strokeWidth="2.4" fill="none" opacity=".75" />
       <g className="santa-pom">
         {PUFF([[117, 65, 9], [125, 69, 6.5], [117, 74, 7], [109, 69, 6], [123, 76, 5.5], [112, 76, 5]])}
       </g>
